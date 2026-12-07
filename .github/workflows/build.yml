@@ -1,0 +1,45 @@
+name: Build APK
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install
+      - run: |
+          mkdir www && cp animeflix.html www/index.html
+          npx cap add android
+          F=android/app/src/main/AndroidManifest.xml
+          sed -i 's|<application|<uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/><uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/><uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/><uses-feature android:name="android.software.leanback" android:required="false"/><uses-feature android:name="android.hardware.touchscreen" android:required="false"/><application android:banner="@drawable/banner" android:usesCleartextTraffic="true"|' $F
+          sed -i 's|<category android:name="android.intent.category.LAUNCHER" />|<category android:name="android.intent.category.LAUNCHER" /><category android:name="android.intent.category.LEANBACK_LAUNCHER" />|' $F
+          mkdir -p android/app/src/main/res/drawable-xhdpi
+          cp banner.png android/app/src/main/res/drawable-xhdpi/banner.png
+          M=$(find android -name MainActivity.java)
+          cat > "$M" <<'EOF'
+          package com.silvamax.animeflix;
+          import android.os.Bundle;
+          import android.view.WindowManager;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              WindowManager.LayoutParams p = getWindow().getAttributes();
+              p.preferredRefreshRate = 120f;
+              getWindow().setAttributes(p);
+            }
+          }
+          EOF
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: animeflix-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
