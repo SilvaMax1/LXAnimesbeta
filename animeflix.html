@@ -837,7 +837,7 @@ addEventListener('keydown',e=>{if(!tvOn())return;const k=e.key,t=e.target,txt=!!
  if(k==='Enter'&&t&&t.getAttribute&&t.getAttribute('role')==='button'){e.preventDefault();t.click()}},true);
 if(tvOn()){history.pushState({a:1},'');addEventListener('popstate',()=>{if(onBack())history.pushState({a:1},'')})}
 /* ===== Supabase: login por e-mail e catálogo compartilhado ===== */
-const SB_URL='',SB_KEY='';
+const SB_URL='https://tyiyzgmygnkjatigokal.supabase.co',SB_KEY='sb_publishable_YYXTNVKTHi7Ub4IxHccllQ_Crp0Sbn-';
 const SB=()=>{let u='',k='';try{u=localStorage.getItem('animeflix_sbu')||'';k=localStorage.getItem('animeflix_sbk')||''}catch(e){}return{url:(u||SB_URL).replace(/\/+$/,''),key:k||SB_KEY}};
 const sbOn=()=>{const s=SB();return !!(s.url&&s.key)};
 const sbSess=()=>{try{return JSON.parse(localStorage.getItem('animeflix_sb')||'null')}catch(e){return null}};
@@ -1005,7 +1005,7 @@ async function pushCatalog(){if(sbPub())return sbPush();const p=getPub();if(!p)r
   const r=await fetch(api,{method:'PUT',headers:H,body:JSON.stringify({message:'Atualização do catálogo',content:btoa(unescape(encodeURIComponent(json))),branch:p.branch,...(sha?{sha}:{})})});
   if(!r.ok)throw 0;try{localStorage.setItem('animeflix_pub_last',h)}catch(e){}setSt('Publicado para todos às '+new Date().toLocaleTimeString('pt-BR'))}
  catch(e){setSt('Falha ao publicar: confira internet, repositório e token.')}}
-async function syncCatalog(silent){const c=rd();let url=catUrl();const opt={cache:'no-store'};if(sbOn()){url=SB().url+'/rest/v1/catalogo?id=eq.1&select=data&t='+Date.now();opt.headers={apikey:SB().key,Authorization:'Bearer '+SB().key}}else
+async function syncCatalog(silent){const c=rd();let url=catUrl();const opt={cache:'no-store'};if(sbOn()){url=SB().url+'/rest/v1/catalogo?id=eq.1&select=data&t='+Date.now();opt.headers=SB().key.startsWith('eyJ')?{apikey:SB().key,Authorization:'Bearer '+SB().key}:{apikey:SB().key}}else
  if(c){url='https://api.github.com/repos/'+c.repo+'/contents/'+c.path+'?ref='+c.branch;opt.headers={Accept:'application/vnd.github.raw+json'}}
  else if(url)url+=(url.includes('?')?'&':'?')+'t='+Date.now();
  else{if(!silent)note('Conecte primeiro ao catálogo online nas configurações.');return false}
