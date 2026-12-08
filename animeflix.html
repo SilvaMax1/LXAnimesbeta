@@ -373,7 +373,7 @@ header{padding-right:calc(4vw + 64px)}
  <div class="cs"><h4>Conta</h4><div class="cr"><span>Usuário</span><b id="cU"></b></div><button class="cl" id="cOut">Sair da conta</button></div>
  <div class="cs"><h4>Perfis</h4><button class="cl" id="cProf">Gerenciar perfis</button></div>
  <div class="cs"><h4>Aparência</h4><div class="seg" id="thSeg"><button data-t="dark">Escuro</button><button data-t="light">Claro</button><button data-t="auto">Automático</button></div><div class="seg" id="tvSeg" style="margin-top:8px"><button data-t="auto">TV: auto</button><button data-t="1">TV: ligado</button><button data-t="0">TV: desligado</button></div></div>
- <div class="cs" id="cAdm"><h4>Painel do administrador</h4><button class="cl" id="cAi"></button><button class="cl" id="cGoog"></button><button class="cl" id="cDisc">Link do Discord</button><button class="cl" id="cRepo">Conectar ao catálogo online</button><button class="cl" id="cSb">Configurar Supabase</button><button class="cl" id="cPan">Abrir painel</button><button class="cl" id="cPw">Trocar senha do painel</button><button class="cl" id="cAuto">Publicação automática (GitHub)</button><button class="cl" id="cUrl">Definir link do catálogo compartilhado</button><button class="cl" id="cPub">Copiar catálogo para publicar</button><button class="cl" id="cSync">Atualizar do link agora</button></div>
+ <div class="cs" id="cAdm"><h4>Painel do administrador</h4><button class="cl" id="cAi"></button><button class="cl" id="cGoog"></button><button class="cl" id="cDisc">Link do Discord</button><button class="cl" id="cRepo">Conectar ao catálogo online</button><button class="cl" id="cSb">Configurar Supabase</button><button class="cl" id="cPubNow">Publicar catálogo agora</button><button class="cl" id="cPan">Abrir painel</button><button class="cl" id="cPw">Trocar senha do painel</button><button class="cl" id="cAuto">Publicação automática (GitHub)</button><button class="cl" id="cUrl">Definir link do catálogo compartilhado</button><button class="cl" id="cPub">Copiar catálogo para publicar</button><button class="cl" id="cSync">Atualizar do link agora</button></div>
  <div class="cs" id="cDat"><h4>Dados</h4><button class="cl" id="cExp">Exportar backup</button><button class="cl" id="cImp">Importar backup</button><button class="cl d" id="cRst">Restaurar catálogo padrão</button></div>
  <p class="cn" id="cTs"></p><p class="cn">Last X · seus dados ficam salvos neste aparelho.</p></div></div>
 
@@ -609,7 +609,7 @@ function drawProfOld(){$('#pg').innerHTML=PFS.map(p=>`<div class="pt" onclick="p
 async function pickP(id){const p=PFS.find(x=>x.id===id);
  if(man){const n=await dlg('Renomear perfil','Nome do perfil:',1,p.name);if(n&&n.trim()){if(badName(n,p.id))return note('Esse nome é reservado.');p.name=n.trim().slice(0,14);saveProf();drawProf()}return}
  PF=p;try{PROG=JSON.parse(localStorage.getItem(gk(id))||'{}')||{}}catch(e){PROG={}}
- setWho();$('#prof').classList.add('hide');$('#app').classList.remove('hide');setV('home');refresh();autoPull()}
+ setWho();$('#prof').classList.add('hide');$('#app').classList.remove('hide');setV('home');refresh();autoPull();if(sbPub())pushCatalog()}
 async function addP(){const n=await dlg('Novo perfil','Nome do perfil:',1,'Perfil '+(PFS.length+1));if(!n||!n.trim())return;if(badName(n,''))return note('Esse nome é reservado.');const E=['🐱','🍙','🎮','🌙','🔥','⭐'];PFS.push({id:'p'+Date.now(),name:n.trim().slice(0,14),emoji:E[PFS.length%E.length],hue:Math.floor(Math.random()*360)});saveProf();drawProf()}
 $('#pMan').onclick=()=>{man=!man;drawProf()};
 $('#pOut').onclick=()=>$('#out').click();
@@ -860,8 +860,9 @@ async function sbGo(){const em=$('#aU').value.trim().toLowerCase(),p=$('#aP').va
 async function sbPush(){const{json}=catJSON(),h=hs(json);try{if(localStorage.getItem('animeflix_sb_last')===h)return}catch(e){}
  const t=await sbToken();if(!t)return setSt('Entre com a conta de administrador (e-mail) para publicar.');
  try{const r=await fetch(SB().url+'/rest/v1/catalogo',{method:'POST',headers:{apikey:SB().key,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:1,data:JSON.parse(json),updated_at:new Date().toISOString()})});
-  if(!r.ok)throw 0;try{localStorage.setItem('animeflix_sb_last',h)}catch(e){}setSt('Publicado para todos às '+new Date().toLocaleTimeString('pt-BR'))}
- catch(e){setSt('Falha ao publicar: confira se esta conta é de administrador e a internet.')}}
+  if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(e){}throw new Error('HTTP '+r.status+(m?': '+m:''))}try{localStorage.setItem('animeflix_sb_last',h)}catch(e){}setSt('Publicado para todos às '+new Date().toLocaleTimeString('pt-BR'))}
+ catch(e){setSt('Falha ao publicar ('+(e&&e.message||'sem conexão')+')')}}
+$('#cPubNow').onclick=async()=>{if(!await unlock())return;if(!sbOn())return note('O Supabase ainda não está configurado neste app.');if(!sbPub())return note('Para publicar, entre com o e-mail de administrador no perfil SilvaMax10.');try{localStorage.removeItem('animeflix_sb_last')}catch(e){}await sbPush();note($('#cTs').textContent||'Feito.')};
 if(sbOn()){const L=document.querySelector('#aForm label');if(L)L.textContent='E-mail';$('#aU').type='email';$('#aU').maxLength=80;$('#aU').placeholder='voce@email.com';const n=document.querySelector('#aForm .note');if(n)n.textContent='Sua conta funciona em qualquer aparelho.';$('#sOther b').textContent='Entrar com e-mail'}
 $('#cSb').onclick=async()=>{if(!await unlock())return;const s=SB();
  const u=await dlg('Supabase','URL do projeto (https://xxxx.supabase.co). Deixe vazio para desligar:',1,s.url);if(u===null)return;
@@ -1009,15 +1010,15 @@ async function syncCatalog(silent){const c=rd();let url=catUrl();const opt={cach
  if(c){url='https://api.github.com/repos/'+c.repo+'/contents/'+c.path+'?ref='+c.branch;opt.headers={Accept:'application/vnd.github.raw+json'}}
  else if(url)url+=(url.includes('?')?'&':'?')+'t='+Date.now();
  else{if(!silent)note('Conecte primeiro ao catálogo online nas configurações.');return false}
- try{const r=await fetch(url,opt);if(!r.ok)throw 0;const txt=await r.text();if(silent&&txt===lastRemote)return true;
-  let d=JSON.parse(txt);if(Array.isArray(d)&&d[0]&&d[0].data)d=d[0].data;if(!d||!Array.isArray(d.animes)||!d.animes.length)throw 0;
+ try{const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status);const txt=await r.text();if(silent&&txt===lastRemote)return true;
+  let d=JSON.parse(txt);if(Array.isArray(d)&&d[0]&&d[0].data)d=d[0].data;if(!d||!Array.isArray(d.animes)||!d.animes.length)throw new Error('catálogo ainda vazio no servidor');
   const oa={},oe={};DB.forEach(a=>{oa[a.id]=a;a.seasons.forEach(s=>s.eps.forEach(e=>oe[e.id]=e))});
   DB=d.animes.map(a=>({...a,views:(oa[a.id]||{}).views||0,seasons:(a.seasons||[]).map(s=>({...s,eps:(s.eps||[]).map(e=>{const o=oe[e.id];if(o&&o.v){e.v=o.v;e.vs=o.vs}if(!e.id)e.id=uid();return e})}))}));
   DB.forEach(a=>{if(!a.age)a.age=AG[a.title]||'14'});pushOff=true;save();pushOff=false;
   if(Array.isArray(d.top))saveTop(d.top);
   if(typeof d.discord==='string'&&d.discord)try{localStorage.setItem('animeflix_discord',d.discord)}catch(e){}lastRemote=txt;try{localStorage.setItem('animeflix_cat_ts',new Date().toLocaleString('pt-BR'))}catch(e){}
   refresh();return true}
- catch(e){pushOff=false;if(!silent)note('Não consegui baixar o catálogo. Confira o repositório (público) e a internet.');return false}}
+ catch(e){pushOff=false;setSt('Catálogo: não consegui atualizar ('+(e&&e.message||'sem conexão')+')');if(!silent)note('Não consegui baixar o catálogo. Confira o repositório (público) e a internet.');return false}}
 const autoPull=()=>{if(sbOn()){if(!sbPub())syncCatalog(true)}else if(!getPub()&&(rd()||catUrl()))syncCatalog(true)};
 setInterval(()=>{if(!document.hidden&&PF&&!$('#app').classList.contains('hide'))autoPull()},120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&PF&&!$('#app').classList.contains('hide'))autoPull()});
