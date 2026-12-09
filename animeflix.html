@@ -594,7 +594,7 @@ function prep(){DB.forEach(a=>a.seasons.forEach(s=>s.eps.forEach(e=>{if(!e.id)e.
  const lg={};DB.forEach(a=>a.seasons.forEach(s=>s.eps.forEach(e=>{if(e.w){lg[e.id]=1;delete e.w}})));
  try{if(Object.keys(lg).length&&!localStorage.getItem(gk('p1')))localStorage.setItem(gk('p1'),JSON.stringify(lg))}catch(e){}
  DB.forEach(a=>{if(!a.age)a.age=AG[a.title]||'14'});seedMovies();save();let p=null;try{p=JSON.parse(localStorage.getItem(pkey())||'null')}catch(e){}
- PFS=Array.isArray(p)&&p.length>=4?p:P4();if(!PFS.some(x=>isAdm(x)))PFS[0].name='SilvaMax10';saveProf()}
+ PFS=Array.isArray(p)&&p.length>=4?p:P4();if(sbDenied()){const x=PFS.find(p=>p.id==='p1'&&String(p.name).toLowerCase()==='silvamax10');if(x)x.name='Perfil 1'}else if(!PFS.some(x=>isAdm(x)))PFS[0].name='SilvaMax10';saveProf()}
 function saveProf(){try{localStorage.setItem(pkey(),JSON.stringify(PFS))}catch(e){}}
 function saveP(){try{localStorage.setItem(gk(PF.id),JSON.stringify(PROG))}catch(e){}}
 function showProf(){ADM=false;man=false;closeM();$('#app').classList.add('hide');$('#prof').classList.remove('hide');drawProf()}
@@ -609,7 +609,7 @@ function drawProfOld(){$('#pg').innerHTML=PFS.map(p=>`<div class="pt" onclick="p
 async function pickP(id){const p=PFS.find(x=>x.id===id);
  if(man){const n=await dlg('Renomear perfil','Nome do perfil:',1,p.name);if(n&&n.trim()){if(badName(n,p.id))return note('Esse nome é reservado.');p.name=n.trim().slice(0,14);saveProf();drawProf()}return}
  PF=p;try{PROG=JSON.parse(localStorage.getItem(gk(id))||'{}')||{}}catch(e){PROG={}}
- setWho();$('#prof').classList.add('hide');$('#app').classList.remove('hide');setV('home');refresh();autoPull();if(sbPub())pushCatalog()}
+ setWho();$('#prof').classList.add('hide');$('#app').classList.remove('hide');setV('home');refresh();sbRole().then(()=>{setWho();autoPull();if(sbPub())pushCatalog()}).catch(()=>{})}
 async function addP(){const n=await dlg('Novo perfil','Nome do perfil:',1,'Perfil '+(PFS.length+1));if(!n||!n.trim())return;if(badName(n,''))return note('Esse nome é reservado.');const E=['🐱','🍙','🎮','🌙','🔥','⭐'];PFS.push({id:'p'+Date.now(),name:n.trim().slice(0,14),emoji:E[PFS.length%E.length],hue:Math.floor(Math.random()*360)});saveProf();drawProf()}
 $('#pMan').onclick=()=>{man=!man;drawProf()};
 $('#pOut').onclick=()=>$('#out').click();
@@ -629,7 +629,7 @@ $('#cRst').onclick=async()=>{if(await unlock())$('#rst').click()};
 /* ===== Faixa etária, Top 10, LA.IA e abertura ===== */
 const AG={'Naruto':'12','One Piece':'12','Attack on Titan':'16','Demon Slayer':'16','Death Note':'16','Dragon Ball Z':'12','Fullmetal Alchemist: Brotherhood':'14','Jujutsu Kaisen':'16','My Hero Academia':'12','Cowboy Bebop':'16','Mushishi':'12','Monster':'16','Ping Pong the Animation':'14','Odd Taxi':'16','Land of the Lustrous':'14','Kaze ga Tsuyoku Fuku':'12'};
 const AGN={L:0,'10':10,'12':12,'14':14,'16':16,'18':18};
-const isAdm=p=>!!p&&String(p.name).toLowerCase()==='silvamax10';
+const isAdm=p=>!!p&&String(p.name).toLowerCase()==='silvamax10'&&!sbDenied();
 const badName=(n,id)=>n.trim().toLowerCase()==='silvamax10'&&PFS.some(x=>x.id!==id&&isAdm(x));
 const okAge=a=>!PF||AGN[a.age||'14']<=AGN[PF.max||'18'];
 const ag=a=>`<span class="ag g${a.age||'14'}">${a.age||'14'}</span>`;
@@ -841,7 +841,18 @@ const SB_URL='https://tyiyzgmygnkjatigokal.supabase.co',SB_KEY='sb_publishable_Y
 const SB=()=>{let u='',k='';try{u=localStorage.getItem('animeflix_sbu')||'';k=localStorage.getItem('animeflix_sbk')||''}catch(e){}return{url:(u||SB_URL).replace(/\/+$/,''),key:k||SB_KEY}};
 const sbOn=()=>{const s=SB();return !!(s.url&&s.key)};
 const sbSess=()=>{try{return JSON.parse(localStorage.getItem('animeflix_sb')||'null')}catch(e){return null}};
-const sbPub=()=>sbOn()&&isAdm(PF)&&!!sbSess();
+const sbRoleGet=()=>{try{const r=JSON.parse(localStorage.getItem('animeflix_sb_role')||'null'),s=sbSess();return r&&s&&r.email===s.email?r.role:null}catch(e){return null}};
+const sbDenied=()=>sbOn()&&sbRoleGet()==='user';
+const sbPub=()=>sbOn()&&isAdm(PF)&&!!sbSess()&&sbRoleGet()!=='user';
+async function sbRole(){if(!sbOn()||!sbSess())return;const t=await sbToken();if(!t)return;
+ const set=r=>{try{localStorage.setItem('animeflix_sb_role',JSON.stringify({email:sbSess().email,role:r}))}catch(e){}};
+ try{const u=SB().url+'/rest/v1/catalogo?id=eq.1&select=id';
+  const r=await fetch(u,{method:'PATCH',headers:{apikey:SB().key,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({updated_at:new Date().toISOString()})});
+  if(r.status===401||r.status===403){const m=await r.json().catch(()=>({}));if(String(m.message||'').toLowerCase().includes('row-level'))set('user');return}
+  if(!r.ok)return;const d=await r.json();
+  if(Array.isArray(d)&&d.length){set('admin');return}
+  const g=await fetch(u,{headers:{apikey:SB().key,Authorization:'Bearer '+t}});const gd=g.ok?await g.json():null;
+  if(Array.isArray(gd)&&gd.length)set('user')}catch(e){}}
 async function sbReq(path,body){const s=SB();const r=await fetch(s.url+path,{method:'POST',headers:{apikey:s.key,'Content-Type':'application/json'},body:JSON.stringify(body)});let d={};try{d=await r.json()}catch(e){}return{ok:r.ok,d}}
 function sbSave(d){try{localStorage.setItem('animeflix_sb',JSON.stringify({access:d.access_token,refresh:d.refresh_token,exp:Date.now()+((d.expires_in||3600)-60)*1000,email:d.user&&d.user.email,uid:d.user&&d.user.id}))}catch(e){}}
 async function sbToken(){const s=sbSess();if(!s)return null;if(Date.now()<s.exp)return s.access;let r=null;try{r=await sbReq('/auth/v1/token?grant_type=refresh_token',{refresh_token:s.refresh})}catch(e){}if(!r||!r.ok)return null;sbSave(r.d);return r.d.access_token}
@@ -854,7 +865,7 @@ async function sbGo(){const em=$('#aU').value.trim().toLowerCase(),p=$('#aP').va
   if(!r.ok){const m=String(r.d.msg||r.d.error_description||r.d.message||'').toLowerCase();
    e.textContent=m.includes('invalid')?'E-mail ou senha incorretos.':m.includes('already')?'Esse e-mail já tem conta.':m.includes('confirm')?'Confirme seu e-mail antes de entrar.':m.includes('password')?'Senha fraca ou inválida.':'Não consegui entrar. Tente de novo.';return}
   if(!r.d.access_token){e.textContent='Conta criada! Confirme o e-mail que enviamos e depois entre.';return}
-  sbSave(r.d);const us=users();if(!us[em]){us[em]='S:'+((r.d.user&&r.d.user.id)||'');localStorage.setItem(USERS,JSON.stringify(us))}
+  sbSave(r.d);await sbRole();const us=users();if(!us[em]){us[em]='S:'+((r.d.user&&r.d.user.id)||'');localStorage.setItem(USERS,JSON.stringify(us))}
   e.textContent='';enter(em)}
  catch(x){e.textContent='Sem conexão com o servidor. Confira a internet.'}}
 async function sbPush(){const{json}=catJSON(),h=hs(json);try{if(localStorage.getItem('animeflix_sb_last')===h)return}catch(e){}
