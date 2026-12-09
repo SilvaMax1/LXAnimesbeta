@@ -21,6 +21,17 @@ jobs:
           sed -i 's|<category android:name="android.intent.category.LAUNCHER" />|<category android:name="android.intent.category.LAUNCHER" /><category android:name="android.intent.category.LEANBACK_LAUNCHER" />|' $F
           mkdir -p android/app/src/main/res/drawable-xhdpi
           cp banner.png android/app/src/main/res/drawable-xhdpi/banner.png
+          if [ -f icon.png ]; then
+            R=android/app/src/main/res
+            BG=$(convert icon.png -alpha off -format '#%[hex:p{2,2}]' info:)
+            for d in "mdpi 48 108" "hdpi 72 162" "xhdpi 96 216" "xxhdpi 144 324" "xxxhdpi 192 432"; do
+              set -- $d
+              convert icon.png -resize $2x$2 $R/mipmap-$1/ic_launcher.png
+              convert icon.png -resize $2x$2 \( -size $2x$2 xc:none -fill white -draw "circle $(($2/2)),$(($2/2)) $(($2/2)),0" \) -compose DstIn -composite $R/mipmap-$1/ic_launcher_round.png
+              convert icon.png -resize $(($3*2/3))x$(($3*2/3)) -background none -gravity center -extent $3x$3 $R/mipmap-$1/ic_launcher_foreground.png
+            done
+            printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n<color name="ic_launcher_background">%s</color>\n</resources>\n' "$BG" > $R/values/ic_launcher_background.xml
+          fi
           M=$(find android -name MainActivity.java)
           cat > "$M" <<'EOF'
           package com.silvamax.animeflix;
