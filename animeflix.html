@@ -1017,7 +1017,7 @@ async function pushCatalog(){if(sbPub())return sbPush();const p=getPub();if(!p)r
   const r=await fetch(api,{method:'PUT',headers:H,body:JSON.stringify({message:'Atualização do catálogo',content:btoa(unescape(encodeURIComponent(json))),branch:p.branch,...(sha?{sha}:{})})});
   if(!r.ok)throw 0;try{localStorage.setItem('animeflix_pub_last',h)}catch(e){}setSt('Publicado para todos às '+new Date().toLocaleTimeString('pt-BR'))}
  catch(e){setSt('Falha ao publicar: confira internet, repositório e token.')}}
-async function syncCatalog(silent){const c=rd();let url=catUrl();const opt={cache:'no-store'};if(sbOn()){url=SB().url+'/rest/v1/catalogo?id=eq.1&select=data&t='+Date.now();opt.headers=SB().key.startsWith('eyJ')?{apikey:SB().key,Authorization:'Bearer '+SB().key}:{apikey:SB().key}}else
+async function syncCatalog(silent){const c=rd();let url=catUrl();const opt={cache:'no-store'};if(sbOn()){url=SB().url+'/rest/v1/catalogo?id=eq.1&select=data';opt.headers=SB().key.startsWith('eyJ')?{apikey:SB().key,Authorization:'Bearer '+SB().key}:{apikey:SB().key}}else
  if(c){url='https://api.github.com/repos/'+c.repo+'/contents/'+c.path+'?ref='+c.branch;opt.headers={Accept:'application/vnd.github.raw+json'}}
  else if(url)url+=(url.includes('?')?'&':'?')+'t='+Date.now();
  else{if(!silent)note('Conecte primeiro ao catálogo online nas configurações.');return false}
