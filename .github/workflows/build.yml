@@ -1,4 +1,4 @@
-name: Build APK
+name: Build APK com icone
 on: workflow_dispatch
 jobs:
   build:
@@ -13,24 +13,33 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm install
+      - run: sudo apt-get update && sudo apt-get install -y imagemagick
       - run: |
-          mkdir www && cp animeflix.html www/index.html
+          mkdir -p www && cp animeflix.html www/index.html
           npx cap add android
           F=android/app/src/main/AndroidManifest.xml
           sed -i 's|<application|<uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/><uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/><uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/><uses-feature android:name="android.software.leanback" android:required="false"/><uses-feature android:name="android.hardware.touchscreen" android:required="false"/><application android:banner="@drawable/banner" android:usesCleartextTraffic="true"|' $F
           sed -i 's|<category android:name="android.intent.category.LAUNCHER" />|<category android:name="android.intent.category.LAUNCHER" /><category android:name="android.intent.category.LEANBACK_LAUNCHER" />|' $F
           mkdir -p android/app/src/main/res/drawable-xhdpi
           cp banner.png android/app/src/main/res/drawable-xhdpi/banner.png
+          R=android/app/src/main/res
           if [ -f icon.png ]; then
-            R=android/app/src/main/res
+            echo "icon.png encontrado: $(identify -format '%wx%h' icon.png)"
             BG=$(convert icon.png -alpha off -format '#%[hex:p{2,2}]' info:)
             for d in "mdpi 48 108" "hdpi 72 162" "xhdpi 96 216" "xxhdpi 144 324" "xxxhdpi 192 432"; do
               set -- $d
+              mkdir -p $R/mipmap-$1
               convert icon.png -resize $2x$2 $R/mipmap-$1/ic_launcher.png
               convert icon.png -resize $2x$2 \( -size $2x$2 xc:none -fill white -draw "circle $(($2/2)),$(($2/2)) $(($2/2)),0" \) -compose DstIn -composite $R/mipmap-$1/ic_launcher_round.png
               convert icon.png -resize $(($3*2/3))x$(($3*2/3)) -background none -gravity center -extent $3x$3 $R/mipmap-$1/ic_launcher_foreground.png
             done
+            mkdir -p $R/values $R/mipmap-anydpi-v26
             printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n<color name="ic_launcher_background">%s</color>\n</resources>\n' "$BG" > $R/values/ic_launcher_background.xml
+            for n in ic_launcher ic_launcher_round; do
+              printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n<background android:drawable="@color/ic_launcher_background"/>\n<foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n' > $R/mipmap-anydpi-v26/$n.xml
+            done
+          else
+            echo "ATENCAO: icon.png NAO foi encontrado na raiz do repositorio"
           fi
           M=$(find android -name MainActivity.java)
           cat > "$M" <<'EOF'
@@ -53,4 +62,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: animeflix-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/Last-X.apk
