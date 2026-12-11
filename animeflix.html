@@ -216,6 +216,8 @@ header{backdrop-filter:none;background:var(--bg)}
 .dcb b{font-size:1rem}.dcb small{font-size:.72rem}
 .dcb .ar{width:18px;height:18px}
 .av i{font-size:.75rem;font-weight:700}
+.card .nw{position:absolute;left:50%;transform:translateX(-50%);bottom:52px;white-space:nowrap;background:linear-gradient(135deg,#ff3d7f,#7c3aed);color:#fff;font-size:.58rem;font-weight:800;padding:3px 8px;border-radius:5px;z-index:2;letter-spacing:.3px}
+.nw2{display:inline-block;background:linear-gradient(135deg,#ff3d7f,#7c3aed);color:#fff;font-size:.62rem;font-weight:800;padding:2px 7px;border-radius:5px;margin-left:6px;vertical-align:middle}
 .sw{width:30px;height:30px;border-radius:50%;border:2px solid #ffffff66;padding:0;cursor:pointer}
 .vw{position:relative;flex:none;width:min(100%,calc((100vh - 110px) * 16 / 9));width:min(100%,calc((100dvh - 110px) * 16 / 9));aspect-ratio:16/9;align-self:center;margin:auto 0;background:#000}
 #pv .vw video{width:100%;height:100%;aspect-ratio:auto;margin:0;align-self:auto;object-fit:contain}
@@ -436,14 +438,14 @@ const stat=a=>{let t=0,w=0;a.seasons.forEach(s=>s.eps.forEach(e=>{t++;if(PROG[e.
 let view='home',genre='Todos',curSeason=0;
 
 function card(a){const s=stat(a);const p=s.t?Math.round(s.w/s.t*100):0;
-return `<div class="card" style="${bg(a)}" onclick="openA('${a.id}')">${ag(a)}<div class="ov">${a.cover?'':esc(a.title)}${a.cover?'':''}<small>${a.year||''} · ${a.kind==='filme'?'filme':s.t+' ep.'}</small></div>${p?`<div class="pr" style="width:${p}%"></div>`:''}</div>`}
+return `<div class="card" style="${bg(a)}" onclick="openA('${a.id}')">${ag(a)}${hasNew(a)?'<span class="nw">NOVO EPISÓDIO</span>':''}<div class="ov">${a.cover?'':esc(a.title)}${a.cover?'':''}<small>${a.year||''} · ${a.kind==='filme'?'filme':s.t+' ep.'}</small></div>${p?`<div class="pr" style="width:${p}%"></div>`:''}</div>`}
 function rowH(t,list){return `<section class="row"><h2>${t}</h2><div class="scroll">${list.length?list.map(card).join(''):'<div class="empty">Nada por aqui ainda.</div>'}</div></section>`}
 function filtered(){const q=$('#q').value.toLowerCase().trim();return DB.filter(a=>okAge(a)&&(!q||a.title.toLowerCase().includes(q)||(a.genre||'').toLowerCase().includes(q)))}
 function renderHome(){
  const l=filtered();const f=DB.filter(a=>a.famous&&okAge(a));const hero=f[Math.floor(Math.random()*f.length)]||DB[0];
  let h=`<div class="chips">${['Tudo','Filmes','Famosos','Joias','Minha lista'].map(c=>`<button class="chip ${c===hf?'on':''}" onclick="hf='${c}';renderHome()">${c}</button>`).join('')}</div>`;
  if(hero&&!$('#q').value)h+=`<div class="hero" style="${bg(hero)}"><div><span class="tag">EM DESTAQUE</span><span class="tag">${esc(hero.genre)}</span></div><h1>${esc(hero.title)}</h1><p>${esc(hero.syn)}</p><div class="fl" style="margin-top:4px"><button class="btn wb" onclick="watchA('${hero.id}')">▶ Assistir</button><button class="btn wg" onclick="toggleL('${hero.id}')">${PROG['L:'+hero.id]?'✓ Na lista':'＋ Minha lista'}</button></div></div>`;
- if(hf==='Tudo')h+=topRow(l);const L=l.filter(a=>PROG['L:'+a.id]);if(L.length&&(hf==='Tudo'||hf==='Minha lista'))h+=rowH('✚ Minha lista',L);if(hf==='Tudo'||hf==='Filmes'){const mv=l.filter(a=>a.kind==='filme');if(mv.length||hf==='Filmes')h+=rowH('🎬 Filmes de anime',mv)}if(hf==='Tudo'||hf==='Famosos')h+=rowH('🔥 Famosos',l.filter(a=>a.famous&&a.kind!=='filme'));
+ {const nv=l.filter(hasNew);if(nv.length&&hf==='Tudo')h+=rowH('Novos episódios',nv)}if(hf==='Tudo')h+=topRow(l);const L=l.filter(a=>PROG['L:'+a.id]);if(L.length&&(hf==='Tudo'||hf==='Minha lista'))h+=rowH('✚ Minha lista',L);if(hf==='Tudo'||hf==='Filmes'){const mv=l.filter(a=>a.kind==='filme');if(mv.length||hf==='Filmes')h+=rowH('🎬 Filmes de anime',mv)}if(hf==='Tudo'||hf==='Famosos')h+=rowH('🔥 Famosos',l.filter(a=>a.famous&&a.kind!=='filme'));
  if(hf==='Tudo'||hf==='Joias')h+=rowH('💎 Joias escondidas',l.filter(a=>!a.famous&&a.kind!=='filme'));
  const mine=l.filter(a=>stat(a).t>0);
  if(hf==='Tudo')h+=rowH('📺 Meus animes com episódios',mine);
@@ -499,7 +501,7 @@ $('#addA').onclick=async()=>{const t=$('#nT').value.trim();if(!t)return note('Di
  ['nT','nY','nG','nS','nC','nCu'].forEach(i=>$('#'+i).value='');save();refresh();$('#mA').value=DB[0].id;renderPanel()};
 $('#addS').onclick=async()=>{const a=cA();if(!a)return;const n=await dlg('Nova temporada','Nome da temporada:',1,'Temporada '+(a.seasons.length+1));if(n===null||!n.trim())return;a.seasons.push({n:n.trim(),eps:[]});save();refresh()};
 $('#addE').onclick=async()=>{const a=cA();if(!a)return;const t=$('#eT').value.trim();if(!t)return note('Digite o nome do episódio.');
- const ep={t,u:$('#eU').value.trim(),d:$('#eD').value.trim(),s:$('#eX').value.trim(),id:uid()},f=$('#eV').files[0];
+ const ep={t,u:$('#eU').value.trim(),d:$('#eD').value.trim(),s:$('#eX').value.trim(),id:uid(),at:Date.now()},f=$('#eV').files[0];
  if(f&&!await attach(ep,f))return;
  a.seasons[+$('#eS').value||0].eps.push(ep);
  ['eT','eU','eD','eX','eV'].forEach(i=>$('#'+i).value='');save();refresh()};
@@ -519,7 +521,7 @@ async function vPut(k,b){const d=await idb();return new Promise((res,rej)=>{cons
 async function vGet(k){const d=await idb();return new Promise((res,rej)=>{const q=d.transaction('v').objectStore('v').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 async function vDel(k){try{(await idb()).transaction('v','readwrite').objectStore('v').delete(k)}catch(e){}}
 async function attach(ep,f){const b=$('#addE');b.disabled=true;b.textContent='Salvando vídeo…';
- try{await vPut(KEY+':'+ep.id,f);ep.v=1;ep.vs=Math.round(f.size/1048576);return true}
+ try{await vPut(KEY+':'+ep.id,f);ep.v=1;ep.vs=Math.round(f.size/1048576);try{if(!sessionStorage.getItem('lx_vw')){sessionStorage.setItem('lx_vw','1');setTimeout(()=>note('Vídeo salvo neste aparelho. Os outros aparelhos recebem o episódio no catálogo, mas só conseguem assistir se ele tiver um link .mp4 no botão Link.'),400)}}catch(e){}return true}
  catch(e){await note('Não consegui salvar o vídeo. O navegador pode estar sem espaço.');return false}
  finally{b.disabled=false;b.textContent='Adicionar episódio'}}
 function attachE(s,i){const inp=$('#aV');inp.onchange=async()=>{const f=inp.files[0];inp.value='';if(!f)return;const e=cA().seasons[s].eps[i];if(await attach(e,f)){save();refresh()}};inp.click()}
@@ -549,16 +551,16 @@ function pickCont(a){const last=findEp(a,PROG['LAST:'+a.id]);
  return f?{...f,label:'ASSISTIR NOVAMENTE'}:null}
 function showModal(id){const a=DB.find(x=>x.id===id);if(!a)return;
  const s=stat(a),p=s.t?Math.round(s.w/s.t*100):0,c=pickCont(a),ec=c&&c.e,ep=ec?epPct(ec):0,D=ec&&PROG['D:'+ec.id],rem=D?Math.max(1,Math.round((D-(PROG['T:'+ec.id]||0))/60)):0;
- $('#box').innerHTML=`<div class="mh" style="${bg(a)}"><button class="x" style="left:12px;right:auto" onclick="closeM()">←</button><div class="hz"><h2>${esc(a.title)}</h2></div></div><div class="mb"><div class="cur">${ag(a)} <small style="color:var(--mu)">${a.year||''} · ${a.kind==='filme'?'Filme':a.seasons.length+' temporada'+(a.seasons.length>1?'s':'')} · ${esc(a.genre)}</small></div><div class="pbar"><i style="width:${c?ep:p}%"></i></div><div class="pinfo"><span>${c?ep+'% do episódio'+(rem?' · restam '+rem+' min':''):'Sem episódio com vídeo'}</span><span>Anime: ${s.w}/${s.t} (${p}%)</span></div><button class="btn wb big" onclick="${c?`playEp('${id}','${ec.id}')`:`note('Adicione um episódio com vídeo no painel.')`}">▶ ${c?c.label:'ASSISTIR'}</button><div class="acts"><button onclick="${c?`restart('${id}','${ec.id}')`:''}">↺<small>REINICIAR</small></button><button onclick="toggleL('${id}');showModal('${id}')">${PROG['L:'+id]?'✓':'＋'}<small>MINHA LISTA</small></button></div>${ec?`<div class="cur"><b>${a.kind==='filme'?'':'T'+(c.si+1)+':E'+(c.i+1)+' '}${esc(ec.t)}</b><p>${esc(ec.s||a.syn)}</p></div>`:`<div class="cur"><p>${esc(a.syn)}</p></div>`}<div class="mtabs">${['EPISÓDIOS','SUGESTÕES','DETALHES'].map((t,i)=>`<button class="${i===mt?'on':''}" onclick="mt=${i};showModal('${id}')">${t}</button>`).join('')}</div>${mt===0?epsHtml(a):mt===1?sugHtml(a):detHtml(a,s)}</div>`;
+ $('#box').innerHTML=`<div class="mh" style="${bg(a)}"><button class="x" style="left:12px;right:auto" onclick="closeM()">←</button><div class="hz"><h2>${esc(a.title)}</h2></div></div><div class="mb"><div class="cur">${ag(a)}${hasNew(a)?' <span class="nw2">NOVO EPISÓDIO</span>':''} <small style="color:var(--mu)">${a.year||''} · ${a.kind==='filme'?'Filme':a.seasons.length+' temporada'+(a.seasons.length>1?'s':'')} · ${esc(a.genre)}</small></div><div class="pbar"><i style="width:${c?ep:p}%"></i></div><div class="pinfo"><span>${c?ep+'% do episódio'+(rem?' · restam '+rem+' min':''):'Sem episódio com vídeo'}</span><span>Anime: ${s.w}/${s.t} (${p}%)</span></div><button class="btn wb big" onclick="${c?`playEp('${id}','${ec.id}')`:`note(isAdm(PF)?'Adicione um episódio com vídeo no painel.':'Ainda não há episódios disponíveis.')`}">▶ ${c?c.label:'ASSISTIR'}</button><div class="acts"><button onclick="${c?`restart('${id}','${ec.id}')`:''}">↺<small>REINICIAR</small></button><button onclick="toggleL('${id}');showModal('${id}')">${PROG['L:'+id]?'✓':'＋'}<small>MINHA LISTA</small></button></div>${ec?`<div class="cur"><b>${a.kind==='filme'?'':'T'+(c.si+1)+':E'+(c.i+1)+' '}${esc(ec.t)}</b><p>${esc(ec.s||a.syn)}</p></div>`:`<div class="cur"><p>${esc(a.syn)}</p></div>`}<div class="mtabs">${['EPISÓDIOS','SUGESTÕES','DETALHES'].map((t,i)=>`<button class="${i===mt?'on':''}" onclick="mt=${i};showModal('${id}')">${t}</button>`).join('')}</div>${mt===0?epsHtml(a):mt===1?sugHtml(a):detHtml(a,s)}</div>`;
  $('#modal').classList.add('open')}
 function epsHtml(a){const se=a.seasons[curSeason]||a.seasons[0];
- return `<div class="tabs">${a.seasons.map((x,i)=>`<button class="chip ${i===curSeason?'on':''}" onclick="curSeason=${i};showModal('${a.id}')">${esc(x.n)}</button>`).join('')}</div>`+(se.eps.length?se.eps.map((e,i)=>{const pc=epPct(e);return `<div class="er" onclick="playEp('${a.id}','${e.id}')"><div class="th" style="${bg(a)}"><span class="pl">${PROG[e.id]?'✓':'▶'}</span>${pc&&pc<100?`<i style="width:${pc}%"></i>`:''}</div><div class="et"><b>${i+1}. ${esc(e.t)}</b><small>${esc(e.d||'')}${pc&&pc<100?' · '+pc+'%':''}${e.v?'':' · sem vídeo'}</small></div>${e.s?`<p>${esc(e.s)}</p>`:''}</div>`}).join(''):'<div class="empty">Sem episódios ainda. Adicione em “Painel”.</div>')}
+ return `<div class="tabs">${a.seasons.map((x,i)=>`<button class="chip ${i===curSeason?'on':''}" onclick="curSeason=${i};showModal('${a.id}')">${esc(x.n)}</button>`).join('')}</div>`+(se.eps.length?se.eps.map((e,i)=>{const pc=epPct(e);return `<div class="er" onclick="playEp('${a.id}','${e.id}')"><div class="th" style="${bg(a)}"><span class="pl">${PROG[e.id]?'✓':'▶'}</span>${pc&&pc<100?`<i style="width:${pc}%"></i>`:''}</div><div class="et"><b>${i+1}. ${esc(e.t)}${isNew(e)?' <span class="nw2">NOVO</span>':''}</b><small>${esc(e.d||'')}${pc&&pc<100?' · '+pc+'%':''}${hv(e)?'':(isAdm(PF)?' · sem vídeo':' · indisponível')}</small></div>${e.s?`<p>${esc(e.s)}</p>`:''}</div>`}).join(''):'<div class="empty">Sem episódios ainda. Adicione em “Painel”.</div>')}
 function sugHtml(a){const g=(a.genre||'').split(',')[0].trim();const l=DB.filter(x=>x.id!==a.id&&okAge(x)&&g&&(x.genre||'').includes(g));return l.length?`<div class="grid" style="padding:0">${l.map(card).join('')}</div>`:'<div class="empty">Sem sugestões.</div>'}
 function detHtml(a,s){return `<div class="cur"><p>${esc(a.syn)}</p><p>Gêneros: ${esc(a.genre)}<br>Ano: ${a.year||'—'}<br>Temporadas: ${a.seasons.length}<br>Episódios: ${s.t}<br>Tipo: ${a.famous?'Famoso':'Joia escondida'}${a.next?'<br>Próxima atualização: '+esc(a.next):''}</p></div>`}
 function restart(aid,eid){delete PROG[eid];PROG['T:'+eid]=0;saveP();playEp(aid,eid)}
 function watchA(id){const a=DB.find(x=>x.id===id),c=pickCont(a);curSeason=0;mt=0;if(c){curSeason=c.si;playEp(id,c.e.id)}else openA(id)}
 async function playEp(aid,eid){const a=DB.find(x=>x.id===aid),r=a&&findEp(a,eid);if(!r)return;const e=r.e;
- const direct=isDirect(e);if(!e.v&&!direct){if(e.u)window.open(e.u,'_blank','noopener');else note('Este episódio ainda não tem vídeo. Adicione no painel.');return}
+ const direct=isDirect(e);if(!e.v&&!direct){if(e.u)window.open(e.u,'_blank','noopener');else note(isAdm(PF)?'Este episódio ainda não tem vídeo neste aparelho. Adicione no painel ou cole um link .mp4 no botão Link.':'Este episódio ainda não está disponível.');return}
  let b=null;if(!direct)try{b=await vGet(KEY+':'+e.id)}catch(x){}
  if(!b&&!direct)return note('Vídeo não encontrado neste aparelho. Envie o episódio de novo no painel.');
  cur={aid,eid};PROG['LAST:'+aid]=eid;saveP();a.views=(a.views||0)+1;save();
@@ -840,6 +842,11 @@ if(tvOn()){history.pushState({a:1},'');addEventListener('popstate',()=>{if(onBac
 const SB_URL='https://tyiyzgmygnkjatigokal.supabase.co',SB_KEY='sb_publishable_YYXTNVKTHi7Ub4IxHccllQ_Crp0Sbn-';
 const SB=()=>{let u='',k='';try{u=localStorage.getItem('animeflix_sbu')||'';k=localStorage.getItem('animeflix_sbk')||''}catch(e){}return{url:(u||SB_URL).replace(/\/+$/,''),key:k||SB_KEY}};
 const sbOn=()=>{const s=SB();return !!(s.url&&s.key)};
+let lastVer='',newVer='',pulling=false,lastGH=0;
+const sbH=()=>SB().key.startsWith('eyJ')?{apikey:SB().key,Authorization:'Bearer '+SB().key}:{apikey:SB().key};
+const NEW_MS=7*864e5;
+const isNew=e=>!!(e.at&&Date.now()-e.at<NEW_MS&&hv(e)&&!PROG[e.id]);
+const hasNew=a=>a.seasons.some(s=>s.eps.some(isNew));
 const sbSess=()=>{try{return JSON.parse(localStorage.getItem('animeflix_sb')||'null')}catch(e){return null}};
 const sbRoleGet=()=>{try{const r=JSON.parse(localStorage.getItem('animeflix_sb_role')||'null'),s=sbSess();return r&&s&&r.email===s.email?r.role:null}catch(e){return null}};
 const sbDenied=()=>sbOn()&&sbRoleGet()==='user';
@@ -924,7 +931,7 @@ async function lxRun(){const files=[...$('#lxF').files];if(!files.length)return 
    let n=p.ep;if(n==null)n=Math.max(0,...S.eps.map(e=>e.n))+1;
    let e=S.eps.find(x=>x.n===n);
    if(e&&e.v){add('Já existe: '+a.title+' T'+sea+'E'+n+' (pulado)');skip++;continue}
-   if(!e){e={id:uid(),n,t:a.kind==='filme'?a.title:'Episódio '+n,u:'',d:'',s:''};S.eps.push(e);S.eps.sort((x,y)=>x.n-y.n)}
+   if(!e){e={id:uid(),n,t:a.kind==='filme'?a.title:'Episódio '+n,u:'',d:'',s:'',at:Date.now()};S.eps.push(e);S.eps.sort((x,y)=>x.n-y.n)}
    btn.textContent='Enviando '+(ok+skip+1)+'/'+files.length+'…';
    await vPut(KEY+':'+e.id,f);e.v=1;e.vs=Math.round(f.size/1048576);ok++;
    add((isNew?'Novo anime criado: '+a.title+'\n':'')+a.title+(a.kind==='filme'?' (filme) adicionado':' T'+sea+':E'+n+' adicionado'))}}
@@ -1017,21 +1024,21 @@ async function pushCatalog(){if(sbPub())return sbPush();const p=getPub();if(!p)r
   const r=await fetch(api,{method:'PUT',headers:H,body:JSON.stringify({message:'Atualização do catálogo',content:btoa(unescape(encodeURIComponent(json))),branch:p.branch,...(sha?{sha}:{})})});
   if(!r.ok)throw 0;try{localStorage.setItem('animeflix_pub_last',h)}catch(e){}setSt('Publicado para todos às '+new Date().toLocaleTimeString('pt-BR'))}
  catch(e){setSt('Falha ao publicar: confira internet, repositório e token.')}}
-async function syncCatalog(silent){const c=rd();let url=catUrl();const opt={cache:'no-store'};if(sbOn()){url=SB().url+'/rest/v1/catalogo?id=eq.1&select=data';opt.headers=SB().key.startsWith('eyJ')?{apikey:SB().key,Authorization:'Bearer '+SB().key}:{apikey:SB().key}}else
+async function syncCatalog(silent){if(sbOn()&&silent&&lastVer){try{const rv=await fetch(SB().url+'/rest/v1/catalogo?id=eq.1&select=updated_at',{headers:sbH(),cache:'no-store'});if(rv.ok){const dv=await rv.json();if(dv&&dv[0]&&dv[0].updated_at===lastVer)return true}}catch(e){}}const c=rd();let url=catUrl();const opt={cache:'no-store'};if(sbOn()){url=SB().url+'/rest/v1/catalogo?id=eq.1&select=data,updated_at';opt.headers=SB().key.startsWith('eyJ')?{apikey:SB().key,Authorization:'Bearer '+SB().key}:{apikey:SB().key}}else
  if(c){url='https://api.github.com/repos/'+c.repo+'/contents/'+c.path+'?ref='+c.branch;opt.headers={Accept:'application/vnd.github.raw+json'}}
  else if(url)url+=(url.includes('?')?'&':'?')+'t='+Date.now();
  else{if(!silent)note('Conecte primeiro ao catálogo online nas configurações.');return false}
  try{const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status);const txt=await r.text();if(silent&&txt===lastRemote)return true;
-  let d=JSON.parse(txt);if(Array.isArray(d)&&d[0]&&d[0].data)d=d[0].data;if(!d||!Array.isArray(d.animes)||!d.animes.length)throw new Error('catálogo ainda vazio no servidor');
+  let d=JSON.parse(txt);if(Array.isArray(d)&&d[0]&&d[0].data){if(d[0].updated_at)newVer=d[0].updated_at;d=d[0].data}if(!d||!Array.isArray(d.animes)||!d.animes.length)throw new Error('catálogo ainda vazio no servidor');
   const oa={},oe={};DB.forEach(a=>{oa[a.id]=a;a.seasons.forEach(s=>s.eps.forEach(e=>oe[e.id]=e))});
   DB=d.animes.map(a=>({...a,views:(oa[a.id]||{}).views||0,seasons:(a.seasons||[]).map(s=>({...s,eps:(s.eps||[]).map(e=>{const o=oe[e.id];if(o&&o.v){e.v=o.v;e.vs=o.vs}if(!e.id)e.id=uid();return e})}))}));
   DB.forEach(a=>{if(!a.age)a.age=AG[a.title]||'14'});pushOff=true;save();pushOff=false;
   if(Array.isArray(d.top))saveTop(d.top);
-  if(typeof d.discord==='string'&&d.discord)try{localStorage.setItem('animeflix_discord',d.discord)}catch(e){}lastRemote=txt;try{localStorage.setItem('animeflix_cat_ts',new Date().toLocaleString('pt-BR'))}catch(e){}
+  if(typeof d.discord==='string'&&d.discord)try{localStorage.setItem('animeflix_discord',d.discord)}catch(e){}lastRemote=txt;if(newVer)lastVer=newVer;try{localStorage.setItem('animeflix_cat_ts',new Date().toLocaleString('pt-BR'))}catch(e){}
   refresh();return true}
  catch(e){pushOff=false;setSt('Catálogo: não consegui atualizar ('+(e&&e.message||'sem conexão')+')');if(!silent)note('Não consegui baixar o catálogo. Confira o repositório (público) e a internet.');return false}}
-const autoPull=()=>{if(sbOn()){if(!sbPub())syncCatalog(true)}else if(!getPub()&&(rd()||catUrl()))syncCatalog(true)};
-setInterval(()=>{if(!document.hidden&&PF&&!$('#app').classList.contains('hide'))autoPull()},120000);
+const autoPull=()=>{if(pulling)return;const go=()=>{pulling=true;syncCatalog(true).finally(()=>{pulling=false})};if(sbOn()){if(!sbPub())go()}else if(!getPub()&&(rd()||catUrl())&&Date.now()-lastGH>120000){lastGH=Date.now();go()}};
+setInterval(()=>{if(!document.hidden&&PF&&!$('#app').classList.contains('hide'))autoPull()},10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&PF&&!$('#app').classList.contains('hide'))autoPull()});
 $('#cAuto').onclick=async()=>{if(!await unlock())return;
  const repo=await dlg('Publicação automática','Repositório no GitHub (usuario/repositorio). Deixe vazio para desligar:',1,(getPub()||{}).repo||'');if(repo===null)return;
@@ -1045,7 +1052,7 @@ $('#cRepo').onclick=async()=>{let cur='';try{cur=localStorage.getItem('animeflix
  if(v&&!/^[\w.-]+\/[\w.-]+$/.test(v))return note('Use o formato usuario/repositorio.');
  try{localStorage.setItem('animeflix_cat_repo',v)}catch(e){}
  if(v){if(await syncCatalog(false))note('Conectado! O catálogo será atualizado automaticamente.')}else note('Desconectado.')};
-async function linkE(s,i){const e=cA().seasons[s].eps[i];const u=await dlg('Link do episódio','Link direto do vídeo (.mp4) ou página para assistir:',1,e.u||'');if(u===null)return;e.u=u.trim();save();refresh()}
+async function linkE(s,i){const e=cA().seasons[s].eps[i];const u=await dlg('Link do episódio','Link direto do vídeo (.mp4) ou página para assistir:',1,e.u||'');if(u===null)return;if(u.trim()&&!e.u&&!e.v)e.at=Date.now();e.u=u.trim();save();refresh()}
 const encU=u=>encodeURI(u).replace(/\(/g,'%28').replace(/\)/g,'%29');
 function resizeURL(u){return new Promise(res=>{if(!/^https?:\/\//i.test(u))return res('');const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{try{const W=300,H=450,c=document.createElement('canvas');c.width=W;c.height=H;const k=Math.max(W/im.width,H/im.height),w=im.width*k,h=im.height*k;c.getContext('2d').drawImage(im,(W-w)/2,(H-h)/2,w,h);res(c.toDataURL('image/jpeg',.8))}catch(e){res(encU(u))}};im.onerror=()=>res(encU(u));im.src=u})}
 $('#aiGo').onclick=()=>aiSend();
